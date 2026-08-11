@@ -1,4 +1,2 @@
-tools/
 node_modules/*
 !node_modules/.modules.yaml
-
