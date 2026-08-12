@@ -1,51 +1,34 @@
-# pnpm 12 cannot parse a long key in pnpm 11's `.modules.yaml`
+# pnpm 12 cannot parse a long key that it writes to `.modules.yaml`
 
-The failing `node_modules/.modules.yaml` is committed in this repository; no
-fixture generation is required.
+pnpm 12.0.0-rc.4 can write a quoted `hoistedDependencies` key longer than
+1,024 characters and then fail to parse that file on the next full
+re-resolution. This also reproduced in a large monorepo at Microsoft.
 
-pnpm 11 may emit a quoted `hoistedDependencies` key longer than 1,024
-characters when a package has a large peer suffix. JavaScript pnpm accepts
-that file, while pnpm 12's Rust YAML parser rejects it because YAML simple keys
-require the `:` indicator within 1,024 characters.
+The workspace package uses public npm packages centered on
+`@langchain/community`, which has a large set of optional peer dependencies.
+The resolved peers produce a 1,067-character key in
+`node_modules/.modules.yaml`.
 
-## Reproduce with pnpm 12
+`peersSuffixMaxLength` is raised so pnpm keeps the full peer suffix instead of
+replacing it with a hash. This makes the clean fixture reproduce the same
+unhashed dependency path that was present in the large monorepo.
 
-The committed `package.json` pins pnpm 12.0.0-rc.3:
+## Reproduce
+
+The root `packageManager` field pins pnpm 12.0.0-rc.4. From a clean checkout:
 
 ```sh
-time pnpm dedupe
+pnpm install
+pnpm dedupe
 ```
 
-Expected result:
+`pnpm install` succeeds and generates `node_modules/.modules.yaml`. Then
+`pnpm dedupe` fails while parsing the generated file:
 
 ```text
-ERR_PNPM_MODULES_YAML_PARSE_YAML
-unexpected event: expected mapping start
+Failed to parse "node_modules/.modules.yaml"
+while parsing a flow mapping, did not find expected ',' or '}'
 ```
 
-## Compare with pnpm 11
-
-Change the root `packageManager` field:
-
-```diff
--  "packageManager": "pnpm@12.0.0-rc.3"
-+  "packageManager": "pnpm@11.17.0"
-```
-
-Then run the same command:
-
-```sh
-time env CI=true pnpm dedupe
-```
-
-pnpm 11 accepts the committed modules state and completes successfully. It
-rewrites `.modules.yaml`, so restore the fixture before repeating the pnpm 12
-case:
-
-```sh
-git restore package.json node_modules/.modules.yaml
-```
-
-The pnpm 12 compatibility fix rewrites only overlong quoted mapping keys to
-YAML's explicit-key form in memory before deserialization. It leaves the
-on-disk file unchanged.
+The quoted YAML mapping key is invalid because its terminating `:` appears
+after YAML's 1,024-character simple-key limit.

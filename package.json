@@ -2,5 +2,5 @@
   "name": "pnpm12-long-modules-yaml-key-repro",
   "private": true,
   "version": "1.0.0",
-  "packageManager": "pnpm@12.0.0-rc.3"
+  "packageManager": "pnpm@12.0.0-rc.4"
 }
