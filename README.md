@@ -6,12 +6,18 @@ re-resolution. This also reproduced in a large monorepo at Microsoft.
 
 The workspace package uses public npm packages centered on
 `@langchain/community`, which has a large set of optional peer dependencies.
-The resolved peers produce a 1,067-character key in
+The resolved peers produce a 1,023-character key in
 `node_modules/.modules.yaml`.
 
-`peersSuffixMaxLength` is raised so pnpm keeps the full peer suffix instead of
-replacing it with a hash. This makes the clean fixture reproduce the same
-unhashed dependency path that was present in the large monorepo.
+`dedupePeers: true` removes nested peer suffixes, leaving the peer suffix just
+below pnpm's default hashing threshold while the complete package key exceeds
+YAML's limit. This matches the lockfile shape found in the large monorepo
+without overriding `peersSuffixMaxLength`.
+
+The generated lockfile remains valid because it writes the long snapshot key
+using YAML's explicit-key form (`? key` followed by `:` on the next line).
+pnpm 12 writes the same dependency path to `.modules.yaml` as a quoted simple
+key, which is where the 1,024-character limit is violated.
 
 ## Reproduce
 

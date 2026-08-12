@@ -1,5 +1,4 @@
 packages:
   - packages/*
 
-# Keep the generated peer suffix instead of replacing it with a hash.
-peersSuffixMaxLength: 2000
+dedupePeers: true
