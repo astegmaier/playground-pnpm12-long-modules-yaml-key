@@ -1,5 +1,7 @@
 # pnpm 12 writes a `.modules.yaml` key that it cannot parse
 
+Upstream issue: [pnpm/pnpm#13875](https://github.com/pnpm/pnpm/issues/13875)
+
 pnpm 12.0.0-rc.4 can write an invalid quoted simple key under
 `hoistedDependencies`, then fail to parse its own `.modules.yaml` during the
 next full re-resolution. This also reproduced in a large monorepo at
